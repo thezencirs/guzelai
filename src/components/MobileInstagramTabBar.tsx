@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { UserProfile } from "./AuthOnboardingModal";
 
-export type MobileTabId = "home" | "clips" | "websites" | "create_model" | "profile_auth";
+export type MobileTabId = "home" | "portfolio" | "clips" | "websites" | "create_model" | "profile_auth";
 
 interface MobileInstagramTabBarProps {
   activeTab: MobileTabId;
@@ -21,7 +21,7 @@ interface MobileInstagramTabBarProps {
   onScrollToClips?: () => void;
   onScrollToWebsites?: () => void;
   onScrollToHome?: () => void;
-  onNavigatePage?: (page: "home" | "clips" | "model_creator" | "websites" | "auth" | "studio") => void;
+  onNavigatePage?: (page: "home" | "portfolio" | "clips" | "model_creator" | "websites" | "auth" | "studio") => void;
 }
 
 export const MobileInstagramTabBar: React.FC<MobileInstagramTabBarProps> = ({
@@ -41,6 +41,7 @@ export const MobileInstagramTabBar: React.FC<MobileInstagramTabBarProps> = ({
 
     if (onNavigatePage) {
       if (tabId === "home") onNavigatePage("home");
+      else if (tabId === "portfolio") onNavigatePage("portfolio");
       else if (tabId === "clips") onNavigatePage("clips");
       else if (tabId === "create_model") onNavigatePage("model_creator");
       else if (tabId === "websites") onNavigatePage("websites");

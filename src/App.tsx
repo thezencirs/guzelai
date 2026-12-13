@@ -10,10 +10,10 @@ import { GuzelAiPageLoader } from "./components/GuzelAiPageLoader";
 import { ArrowLeft, BarChart3, Command } from "lucide-react";
 import { useStudioAnalytics } from "./hooks/useStudioAnalytics";
 import { useGlobalKeyboardShortcuts } from "./hooks/useGlobalKeyboardShortcuts";
-import { authClient } from "./auth";
 
 // Code-Splitting: Lazy-Loaded Independent Web App Pages
 const HomePage = lazy(() => import("./pages/HomePage"));
+const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
 const ClipsPage = lazy(() => import("./pages/ClipsPage"));
 const ModelCreatorPage = lazy(() => import("./pages/ModelCreatorPage"));
 const WebsitesPage = lazy(() => import("./pages/WebsitesPage"));
@@ -69,18 +69,31 @@ const CommandMenuModal = lazy(() =>
 );
 
 export default function App() {
-  // Navigation State: Multi-page web app routing
-  const [currentPage, setCurrentPage] = useState<AppPage>(() => {
+  // Navigation State: Multi-page web app routing (supports clean /portfolyo path AND #portfolyo hash)
+  const resolvePageFromUrl = (): AppPage => {
     if (typeof window !== "undefined") {
-      const hash = window.location.hash.replace("#", "").toLowerCase();
-      if (hash === "clips") return "clips";
-      if (hash === "model_creator" || hash === "model-creator" || hash === "model") return "model_creator";
-      if (hash === "websites" || hash === "web") return "websites";
-      if (hash === "auth" || hash === "profile" || hash === "login") return "auth";
-      if (hash === "studio") return "studio";
+      const path = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+      const rawHash = window.location.hash.replace("#", "").split("?")[0].toLowerCase();
+      if (
+        path === "portfolyo" ||
+        path === "koleksiyon" ||
+        path === "portfolio" ||
+        rawHash === "portfolyo" ||
+        rawHash === "koleksiyon" ||
+        rawHash === "portfolio"
+      ) {
+        return "portfolio";
+      }
+      if (rawHash === "clips" || path === "clips") return "clips";
+      if (rawHash === "model_creator" || rawHash === "model-creator" || rawHash === "model") return "model_creator";
+      if (rawHash === "websites" || rawHash === "web") return "websites";
+      if (rawHash === "auth" || rawHash === "profile" || rawHash === "login") return "auth";
+      if (rawHash === "studio") return "studio";
     }
     return "home";
-  });
+  };
+
+  const [currentPage, setCurrentPage] = useState<AppPage>(resolvePageFromUrl);
 
   // Mobile Bottom Tab Bar State
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTabId>(() => {
@@ -99,20 +112,14 @@ export default function App() {
 
   // User Auth State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-
-  useEffect(() => {
-    localStorage.removeItem("guzelai_user");
-    if (!authClient) return;
-    let active = true;
-    authClient.getSession().then((result) => {
-      if (!active || !result.data?.user) return;
-      const user = result.data.user;
-      setCurrentUser({ id: user.id, name: user.name || user.email, email: user.email, role: "brand", plan: "free", credits: 0, isLoggedIn: true });
-      setCreditsRemaining(0);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem("guzelai_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
 
   // Language: Turkish default ("tr"), 12 Global languages fully supported
   const [currentLang, setCurrentLang] = useState<Language>("tr");
@@ -127,7 +134,9 @@ export default function App() {
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState<boolean>(false);
   const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState<boolean>(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState<boolean>(false);
-  const [creditsRemaining, setCreditsRemaining] = useState<number>(0);
+  const [creditsRemaining, setCreditsRemaining] = useState<number>(() => {
+    return currentUser?.credits || 50;
+  });
 
   // Custom Analytics Tracking Hook: tracks view durations for different studio modules
   const {
@@ -156,28 +165,20 @@ export default function App() {
 
   const t = translations[currentLang];
 
-  // Hash synchronization
+  // Hash & Path synchronization
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace("#", "").toLowerCase();
-      if (hash === "clips") {
-        setCurrentPage("clips");
-        setActiveMobileTab("clips");
-      } else if (hash === "model_creator" || hash === "model-creator" || hash === "model") {
-        setCurrentPage("model_creator");
-        setActiveMobileTab("create_model");
-      } else if (hash === "websites" || hash === "web") {
-        setCurrentPage("websites");
-        setActiveMobileTab("websites");
-      } else if (hash === "auth" || hash === "profile" || hash === "login") {
-        setCurrentPage("auth");
-        setActiveMobileTab("profile_auth");
-      } else if (hash === "studio") {
-        setCurrentPage("studio");
-      } else {
-        setCurrentPage("home");
+    const handleLocationSync = () => {
+      const next = resolvePageFromUrl();
+      setCurrentPage(next);
+      if (next === "clips") setActiveMobileTab("clips");
+      else if (next === "portfolio") setActiveMobileTab("portfolio");
+      else if (next === "model_creator") setActiveMobileTab("create_model");
+      else if (next === "websites") setActiveMobileTab("websites");
+      else if (next === "auth") setActiveMobileTab("profile_auth");
+      else if (next === "home") {
         setActiveMobileTab("home");
-        if (hash === "kombinler") {
+        const rawHash = window.location.hash.replace("#", "").split("?")[0].toLowerCase();
+        if (rawHash === "kombinler") {
           setTimeout(() => {
             const el = document.getElementById("kombinler");
             if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -186,9 +187,13 @@ export default function App() {
       }
     };
 
-    handleHashChange();
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    handleLocationSync();
+    window.addEventListener("hashchange", handleLocationSync);
+    window.addEventListener("popstate", handleLocationSync);
+    return () => {
+      window.removeEventListener("hashchange", handleLocationSync);
+      window.removeEventListener("popstate", handleLocationSync);
+    };
   }, []);
 
   // Main Page Transition Function
@@ -196,22 +201,21 @@ export default function App() {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: "smooth" });
 
-    // Update hash
-    let hashValue = "";
-    if (page === "clips") hashValue = "clips";
-    else if (page === "model_creator") hashValue = "model-creator";
-    else if (page === "websites") hashValue = "websites";
-    else if (page === "auth") hashValue = "auth";
-    else if (page === "studio") hashValue = "studio";
-
-    if (hashValue) {
-      window.location.hash = hashValue;
+    if (page === "portfolio") {
+      history.pushState("", document.title, "/portfolyo");
     } else {
-      history.pushState("", document.title, window.location.pathname + window.location.search);
+      let hashValue = "";
+      if (page === "clips") hashValue = "#clips";
+      else if (page === "model_creator") hashValue = "#model-creator";
+      else if (page === "websites") hashValue = "#websites";
+      else if (page === "auth") hashValue = "#auth";
+      else if (page === "studio") hashValue = "#studio";
+      history.pushState("", document.title, "/" + hashValue);
     }
 
     // Update mobile tab
     if (page === "home") setActiveMobileTab("home");
+    else if (page === "portfolio") setActiveMobileTab("portfolio");
     else if (page === "clips") setActiveMobileTab("clips");
     else if (page === "model_creator") setActiveMobileTab("create_model");
     else if (page === "websites") setActiveMobileTab("websites");
@@ -222,12 +226,12 @@ export default function App() {
   const handleLoginSuccess = (user: UserProfile) => {
     setCurrentUser(user);
     setCreditsRemaining(user.credits);
+    localStorage.setItem("guzelai_user", JSON.stringify(user));
   };
 
   const handleLogout = () => {
-    void authClient?.signOut();
     setCurrentUser(null);
-    setCreditsRemaining(0);
+    localStorage.removeItem("guzelai_user");
   };
 
   // Deploy newly created model to live roster
@@ -397,7 +401,7 @@ export default function App() {
               </button>
 
               <span className="text-white/60 hidden lg:inline text-[11px]">
-                GuzelAI Commercial Studio Engine &bull; Ticari hakları proje bazında kontrol edin
+                GuzelAI Commercial Studio Engine &bull; %100 Telifsiz Ticari Lisans
               </span>
               <button
                 id="btn-studio-language-modal"
@@ -568,6 +572,15 @@ export default function App() {
                   onOpenContactModal={() => setIsContactModalOpen(true)}
                   onSelectModelForDressUp={handleSelectModelForDressUp}
                   onSelectModelForPhotoshoot={handleSelectModelForPhotoshoot}
+                />
+              )}
+
+              {/* PAGE 1.5: PINTEREST EDİTORYAL FOTO & VİDEO PORTFOLYO SAYFASI */}
+              {currentPage === "portfolio" && (
+                <PortfolioPage
+                  t={t}
+                  onNavigateHome={() => navigateToPage("home")}
+                  onOpenContactModal={() => setIsContactModalOpen(true)}
                 />
               )}
 

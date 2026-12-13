@@ -3,7 +3,7 @@ import { Language, TranslationSchema, SUPPORTED_LANGUAGES } from "../i18n/transl
 import { GuzelAiLogo } from "./GuzelAiLogo";
 import { Sparkles, Globe, ArrowUpRight, Menu, X, Layers, ChevronDown, User, Gamepad2, Gift, Command } from "lucide-react";
 
-export type AppPage = "home" | "clips" | "model_creator" | "websites" | "auth" | "studio";
+export type AppPage = "home" | "portfolio" | "clips" | "model_creator" | "websites" | "auth" | "studio";
 
 interface GuzelAiHeaderProps {
   lang: Language;
@@ -51,6 +51,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
   const prefetchPage = (page: AppPage) => {
     try {
       if (page === "home") import("../pages/HomePage");
+      else if (page === "portfolio") import("../pages/PortfolioPage");
       else if (page === "clips") import("../pages/ClipsPage");
       else if (page === "model_creator") import("../pages/ModelCreatorPage");
       else if (page === "websites") import("../pages/WebsitesPage");
@@ -113,6 +114,28 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
           </button>
 
           <button
+            id="btn-header-portfolio-page"
+            onClick={() => handlePageSelect("portfolio")}
+            onMouseEnter={() => prefetchPage("portfolio")}
+            className={`transition-all tracking-tight px-3.5 py-1.5 rounded-full flex items-center gap-1.5 border ${
+              currentPage === "portfolio"
+                ? "bg-[#0E0E11] text-[#FAF8F5] border-[#C69E52] font-bold shadow-sm"
+                : "bg-[#0E0E11]/5 border-[#C69E52]/35 text-[#171717] hover:bg-[#0E0E11] hover:text-[#FAF8F5]"
+            }`}
+          >
+            <span>Foto & Video Portfolyo</span>
+            <span
+              className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${
+                currentPage === "portfolio"
+                  ? "bg-[#C69E52] text-[#0E0E11]"
+                  : "bg-[#0E0E11] text-[#E8CFA0]"
+              }`}
+            >
+              VİTRİN
+            </span>
+          </button>
+
+          <button
             onClick={() => handlePageSelect("clips")}
             onMouseEnter={() => prefetchPage("clips")}
             className={`transition-all tracking-tight px-3 py-1.5 rounded-full flex items-center gap-1.5 ${
@@ -148,7 +171,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
                   : "bg-gradient-to-r from-[#E65A7F] to-[#44BDBD] text-white"
               }`}
             >
-              AI GÖRSEL
+              OYUN / 3D
             </span>
           </button>
 
@@ -179,7 +202,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
           >
             <span>Kombin Linkleri</span>
             <span className="text-[9px] px-1.5 py-0.2 rounded-full font-black bg-emerald-500 text-black">
-              STİL ÖNERİSİ
+              DOĞRULANMIŞ
             </span>
           </button>
 
@@ -217,7 +240,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
                       : "text-emerald-600 bg-emerald-50"
                   }`}
                 >
-                  Hesap
+                  {currentUser.credits}K
                 </span>
               </>
             ) : (
@@ -229,7 +252,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
                 />
                 <span className="hidden sm:inline">Giriş & Profil</span>
                 <span className="text-[9px] font-mono px-1 py-0.2 rounded-full bg-amber-400 text-black font-extrabold">
-                  Yeni
+                  +50
                 </span>
               </>
             )}
@@ -322,6 +345,17 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
               <span className="text-xs text-[#171717]/40">Dünya & Vitrin</span>
             </button>
             <button
+              onClick={() => handlePageSelect("portfolio")}
+              className={`text-left py-2 border-b border-[#171717]/5 flex items-center justify-between ${
+                currentPage === "portfolio" ? "font-black text-[#9A7432]" : ""
+              }`}
+            >
+              <span className="font-extrabold text-[#111114]">Foto & Video Portfolyo</span>
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#0E0E11] text-[#E8CFA0] border border-[#C69E52]/50 font-black">
+                PINTEREST VİTRİN
+              </span>
+            </button>
+            <button
               onClick={() => handlePageSelect("clips")}
               className={`text-left py-2 border-b border-[#171717]/5 flex items-center justify-between ${
                 currentPage === "clips" ? "font-black text-[#E65A7F]" : ""
@@ -343,7 +377,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
                 <span className="font-bold">Model Üret Sayfası</span>
               </div>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-gradient-to-r from-[#E65A7F] to-[#44BDBD] text-white font-extrabold">
-                AI GÖRSEL
+                OYUN / 3D
               </span>
             </button>
             <button
@@ -365,7 +399,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
             >
               <span className="font-bold text-emerald-700">Giriş / Profil Portalı</span>
               <span className="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-black font-black">
-                {currentUser?.isLoggedIn ? "Müşteri hesabı" : "Hesap oluştur"}
+                {currentUser?.isLoggedIn ? `${currentUser.credits} Kredi` : "+50 KREDİ"}
               </span>
             </button>
             <button
@@ -374,7 +408,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
             >
               <span className="font-bold text-emerald-700">Kombin & E-Ticaret Linkleri</span>
               <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500 text-black font-black">
-                STİL ÖNERİSİ
+                DOĞRULANMIŞ
               </span>
             </button>
             <button
@@ -409,7 +443,7 @@ export const GuzelAiHeader: React.FC<GuzelAiHeaderProps> = ({
                 </span>
               </div>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400 text-black font-extrabold">
-                {currentUser?.isLoggedIn ? "Müşteri hesabı" : "Hesap oluştur"}
+                {currentUser?.isLoggedIn ? `${currentUser.credits} Kredi` : "+50 Hediye Kredi"}
               </span>
             </button>
 
